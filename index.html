@@ -2,941 +2,976 @@
 <html lang="ko">
 
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="description" content="조인재 명함 - AI를 활용해서 자택근무를 하는 삶을 꿈꿔요." />
-  <meta name="theme-color" content="#07010f" />
-  <title>조인재 | 디지털 명함</title>
-  <style>
-    :root {
-      --bg-void: #05010a;
-      --bg-deep: #120324;
-      --card-bg: rgba(14, 4, 27, 0.86);
-      --purple-neon: #b829ff;
-      --purple-soft: #d982ff;
-      --purple-dark: #4b088a;
-      --magenta: #ff2bd6;
-      --blood: #ff1f4b;
-      --cyan: #2cf6ff;
-      --text-main: #f3eaff;
-      --text-sub: #c6b2e3;
-      --text-dim: #8c73b0;
-      --border-glow: rgba(184, 41, 255, 0.55);
-      --sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, -apple-system, sans-serif;
-      --mono: ui-monospace, "Cascadia Mono", "D2Coding", "Malgun Gothic", monospace;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html,
-    body {
-      min-height: 100%;
-    }
-
-    body {
-      min-height: 100dvh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
-      font-family: var(--sans);
-      color: var(--text-main);
-      background:
-        radial-gradient(circle at 18% 12%, rgba(184, 41, 255, 0.28), transparent 48%),
-        radial-gradient(circle at 82% 88%, rgba(255, 31, 75, 0.16), transparent 45%),
-        radial-gradient(circle at 50% 50%, rgba(75, 8, 138, 0.22), transparent 70%),
-        linear-gradient(170deg, var(--bg-void) 0%, var(--bg-deep) 100%);
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-      position: relative;
-    }
-
-    /* 배경 원근 사이버 그리드 */
-    .cyber-grid {
-      position: fixed;
-      left: -40%;
-      right: -40%;
-      bottom: -8%;
-      height: 52vh;
-      background-image:
-        linear-gradient(rgba(184, 41, 255, 0.28) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(184, 41, 255, 0.28) 1px, transparent 1px);
-      background-size: 44px 44px;
-      transform: perspective(380px) rotateX(64deg);
-      transform-origin: bottom center;
-      mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9) 5%, transparent 82%);
-      -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9) 5%, transparent 82%);
-      animation: gridScroll 5s linear infinite;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    @keyframes gridScroll {
-      from {
-        background-position: 0 0;
-      }
-      to {
-        background-position: 0 44px;
-      }
-    }
-
-    /* 호러 CRT 노이즈 · 스캔라인 · 비네팅 */
-    #noiseCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0.065;
-      pointer-events: none;
-      z-index: 40;
-      image-rendering: pixelated;
-    }
-
-    .scanlines {
-      position: fixed;
-      inset: 0;
-      background: repeating-linear-gradient(
-        to bottom,
-        transparent 0px,
-        transparent 2px,
-        rgba(0, 0, 0, 0.3) 3px
-      );
-      pointer-events: none;
-      z-index: 39;
-    }
-
-    .vignette {
-      position: fixed;
-      inset: 0;
-      background: radial-gradient(ellipse at center, transparent 42%, rgba(2, 0, 6, 0.88) 100%);
-      pointer-events: none;
-      z-index: 38;
-    }
-
-    /* 중앙 명함 래퍼 */
-    .stage {
-      position: relative;
-      z-index: 10;
-      width: min(100%, 420px);
-      perspective: 950px;
-    }
-
-    /* 바깥쪽 보라+핏빛 오라 */
-    .stage::before {
-      content: "";
-      position: absolute;
-      inset: -4px;
-      background: linear-gradient(135deg, var(--purple-neon), transparent 38%, transparent 62%, var(--blood));
-      filter: blur(22px);
-      opacity: 0.45;
-      z-index: -1;
-      animation: auraPulse 4s ease-in-out infinite;
-    }
-
-    @keyframes auraPulse {
-      0%, 100% {
-        opacity: 0.34;
-        transform: scale(0.99);
-      }
-      50% {
-        opacity: 0.65;
-        transform: scale(1.01);
-      }
-    }
-
-    /* 명함 본체 */
-    .card {
-      position: relative;
-      background: var(--card-bg);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid var(--border-glow);
-      padding: clamp(22px, 5.5vw, 32px) clamp(18px, 5vw, 28px) 22px;
-      clip-path: polygon(
-        0 18px,
-        18px 0,
-        100% 0,
-        100% calc(100% - 18px),
-        calc(100% - 18px) 100%,
-        0 100%
-      );
-      box-shadow:
-        inset 0 0 36px rgba(184, 41, 255, 0.22),
-        inset 0 0 1px rgba(255, 43, 214, 0.35),
-        0 24px 60px rgba(0, 0, 0, 0.78);
-      transform-style: preserve-3d;
-      transition: transform 0.18s ease-out, border-color 0.25s ease;
-      animation: powerFlicker 8s infinite;
-    }
-
-    .card.is-glitching {
-      animation: shockGlitch 0.36s steps(2, end);
-      border-color: var(--blood);
-    }
-
-    @keyframes powerFlicker {
-      0%, 91%, 100% {
-        opacity: 1;
-      }
-      92% {
-        opacity: 0.68;
-      }
-      92.6% {
-        opacity: 1;
-      }
-      93.4% {
-        opacity: 0.42;
-      }
-      94.2% {
-        opacity: 1;
-      }
-    }
-
-    @keyframes shockGlitch {
-      0% {
-        transform: translate(0, 0) skewX(0deg);
-        filter: hue-rotate(0deg);
-      }
-      25% {
-        transform: translate(-3px, 1px) skewX(-2deg);
-        filter: hue-rotate(25deg) contrast(1.25);
-      }
-      50% {
-        transform: translate(3px, -1px) skewX(2deg);
-        filter: hue-rotate(-20deg);
-      }
-      75% {
-        transform: translate(-2px, 0) skewX(-1deg);
-      }
-      100% {
-        transform: translate(0, 0) skewX(0deg);
-        filter: none;
-      }
-    }
-
-    /* 모서리 장식 브래킷 */
-    .corner {
-      position: absolute;
-      width: 15px;
-      height: 15px;
-      border-color: var(--cyan);
-      border-style: solid;
-      opacity: 0.85;
-      pointer-events: none;
-    }
-
-    .corner-tr {
-      top: 9px;
-      right: 9px;
-      border-width: 2px 2px 0 0;
-    }
-
-    .corner-bl {
-      bottom: 9px;
-      left: 9px;
-      border-width: 0 0 2px 2px;
-    }
-
-    /* 상단 상태바 */
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-bottom: 14px;
-      margin-bottom: 20px;
-      border-bottom: 1px dashed rgba(184, 41, 255, 0.38);
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--text-dim);
-    }
-
-    .signal-live {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      color: var(--purple-soft);
-      font-weight: 600;
-    }
-
-    .signal-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--blood);
-      box-shadow: 0 0 10px var(--blood), 0 0 18px rgba(255, 31, 75, 0.7);
-      animation: blinkDot 1.3s ease-in-out infinite;
-    }
-
-    @keyframes blinkDot {
-      0%, 100% {
-        opacity: 1;
-        transform: scale(1);
-      }
-      50% {
-        opacity: 0.3;
-        transform: scale(0.8);
-      }
-    }
-
-    .node-code {
-      color: var(--text-dim);
-      font-size: 11.5px;
-    }
-
-    /* 프로필 헤더: 심연의 눈 심볼 + 이름 */
-    .profile-head {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-
-    .sigil-btn {
-      flex-shrink: 0;
-      width: 64px;
-      height: 64px;
-      border-radius: 14px;
-      border: 1px solid rgba(184, 41, 255, 0.55);
-      background:
-        radial-gradient(circle at center, rgba(184, 41, 255, 0.32), rgba(11, 2, 22, 0.95));
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 0 20px rgba(184, 41, 255, 0.25);
-      transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-
-    .sigil-btn:hover,
-    .sigil-btn:focus-visible {
-      outline: none;
-      transform: scale(1.04);
-      border-color: var(--cyan);
-    }
-
-    .sigil-btn svg {
-      width: 40px;
-      height: 40px;
-      filter: drop-shadow(0 0 8px rgba(184, 41, 255, 0.75));
-    }
-
-    .eye-pupil {
-      transform-origin: center;
-      transition: transform 0.15s ease-out;
-    }
-
-    .identity {
-      min-width: 0;
-    }
-
-    .role-tag {
-      display: inline-block;
-      font-size: 11.5px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      color: var(--cyan);
-      background: rgba(44, 246, 255, 0.08);
-      border: 1px solid rgba(44, 246, 255, 0.28);
-      padding: 3px 9px;
-      margin-bottom: 7px;
-    }
-
-    .name-glitch {
-      position: relative;
-      display: inline-block;
-      font-size: clamp(1.9rem, 7.2vw, 2.45rem);
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      line-height: 1.1;
-      color: var(--text-main);
-      text-shadow:
-        0 0 16px rgba(184, 41, 255, 0.65),
-        -2px 0 rgba(44, 246, 255, 0.45),
-        2px 0 rgba(255, 31, 75, 0.45);
-    }
-
-    .name-glitch::before,
-    .name-glitch::after {
-      content: attr(data-text);
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0.75;
-    }
-
-    .name-glitch::before {
-      color: var(--cyan);
-      z-index: -1;
-      animation: glitchTop 4.8s infinite;
-    }
-
-    .name-glitch::after {
-      color: var(--blood);
-      z-index: -1;
-      animation: glitchBottom 4.8s infinite;
-    }
-
-    @keyframes glitchTop {
-      0%, 88%, 100% {
-        transform: translate(0);
-        clip-path: inset(0 0 100% 0);
-      }
-      89% {
-        transform: translate(-3px, -1px);
-        clip-path: inset(10% 0 55% 0);
-      }
-      90% {
-        transform: translate(2px, 1px);
-        clip-path: inset(40% 0 30% 0);
-      }
-      91% {
-        transform: translate(0);
-        clip-path: inset(0 0 100% 0);
-      }
-    }
-
-    @keyframes glitchBottom {
-      0%, 88%, 100% {
-        transform: translate(0);
-        clip-path: inset(100% 0 0 0);
-      }
-      89.5% {
-        transform: translate(3px, 1px);
-        clip-path: inset(58% 0 10% 0);
-      }
-      90.5% {
-        transform: translate(-2px, 0);
-        clip-path: inset(25% 0 50% 0);
-      }
-      91.5% {
-        transform: translate(0);
-        clip-path: inset(100% 0 0 0);
-      }
-    }
-
-    /* 한 줄 소개 */
-    .intro-box {
-      position: relative;
-      padding: 14px 15px;
-      margin-bottom: 20px;
-      background: linear-gradient(90deg, rgba(184, 41, 255, 0.14), rgba(18, 3, 36, 0.55));
-      border-left: 3px solid var(--purple-neon);
-      border-top: 1px solid rgba(184, 41, 255, 0.22);
-      border-right: 1px solid rgba(184, 41, 255, 0.14);
-      border-bottom: 1px solid rgba(184, 41, 255, 0.14);
-    }
-
-    .intro-text {
-      font-size: 15.5px;
-      line-height: 1.62;
-      color: var(--text-main);
-      word-break: keep-all;
-    }
-
-    /* 심박/신경 파형 바 */
-    .wave-strip {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 20px;
-      font-size: 11.5px;
-      color: var(--text-dim);
-    }
-
-    .wave-strip svg {
-      flex: 1;
-      height: 22px;
-      overflow: visible;
-    }
-
-    .wave-path {
-      fill: none;
-      stroke: var(--purple-neon);
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      stroke-dasharray: 260;
-      stroke-dashoffset: 260;
-      animation: drawWave 3.2s linear infinite;
-      filter: drop-shadow(0 0 6px rgba(184, 41, 255, 0.85));
-    }
-
-    @keyframes drawWave {
-      0% {
-        stroke-dashoffset: 260;
-        opacity: 0.4;
-      }
-      50% {
-        opacity: 1;
-      }
-      100% {
-        stroke-dashoffset: 0;
-        opacity: 0.5;
-      }
-    }
-
-    /* 섹션 공통 */
-    .section {
-      margin-bottom: 20px;
-    }
-
-    .section-label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      color: var(--text-sub);
-      margin-bottom: 10px;
-    }
-
-    .section-label::before {
-      content: "▸";
-      color: var(--magenta);
-    }
-
-    /* 관심 분야 3개 */
-    .tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 9px;
-    }
-
-    .tag-chip {
-      appearance: none;
-      border: 1px solid rgba(184, 41, 255, 0.45);
-      background: rgba(184, 41, 255, 0.11);
-      color: var(--text-main);
-      font-family: var(--sans);
-      font-size: 14px;
-      font-weight: 600;
-      padding: 9px 14px;
-      min-height: 40px;
-      cursor: pointer;
-      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-      transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .tag-chip:hover,
-    .tag-chip:focus-visible {
-      outline: none;
-      transform: translateY(-2px);
-      border-color: var(--cyan);
-      background: rgba(184, 41, 255, 0.24);
-      box-shadow: 0 0 16px rgba(184, 41, 255, 0.35);
-    }
-
-    .tag-chip.is-active {
-      border-color: var(--magenta);
-      background: linear-gradient(135deg, rgba(184, 41, 255, 0.34), rgba(255, 31, 75, 0.22));
-      box-shadow: 0 0 18px rgba(255, 43, 214, 0.32);
-    }
-
-    .tag-note {
-      margin-top: 9px;
-      min-height: 18px;
-      font-size: 12.5px;
-      color: var(--purple-soft);
-      line-height: 1.45;
-    }
-
-    /* 연락 방법 */
-    .contact-row {
-      display: flex;
-      align-items: stretch;
-      gap: 8px;
-    }
-
-    .mail-link {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      min-height: 46px;
-      padding: 10px 13px;
-      text-decoration: none;
-      color: var(--text-main);
-      background: rgba(9, 2, 18, 0.9);
-      border: 1px solid rgba(184, 41, 255, 0.48);
-      font-size: 14px;
-      font-weight: 500;
-      overflow: hidden;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-    }
-
-    .mail-link span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .mail-link:hover,
-    .mail-link:focus-visible {
-      outline: none;
-      border-color: var(--cyan);
-      background: rgba(24, 6, 46, 0.95);
-      box-shadow: 0 0 16px rgba(44, 246, 255, 0.2);
-    }
-
-    .copy-btn {
-      flex-shrink: 0;
-      min-height: 46px;
-      padding: 0 14px;
-      border: 1px solid var(--purple-neon);
-      background: linear-gradient(135deg, rgba(184, 41, 255, 0.3), rgba(106, 0, 217, 0.45));
-      color: var(--text-main);
-      font-family: var(--sans);
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background 0.2s ease, border-color 0.2s ease, transform 0.14s ease;
-    }
-
-    .copy-btn:hover,
-    .copy-btn:focus-visible {
-      outline: none;
-      border-color: var(--cyan);
-      background: linear-gradient(135deg, rgba(184, 41, 255, 0.48), rgba(255, 43, 214, 0.35));
-    }
-
-    .copy-btn:active {
-      transform: scale(0.97);
-    }
-
-    .copy-btn.copied {
-      border-color: var(--cyan);
-      color: var(--cyan);
-      background: rgba(44, 246, 255, 0.12);
-    }
-
-    /* 하단 터미널 푸터 */
-    .card-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-top: 14px;
-      border-top: 1px dashed rgba(184, 41, 255, 0.35);
-      font-size: 12px;
-      color: var(--text-dim);
-    }
-
-    .status-msg {
-      color: var(--text-dim);
-      transition: color 0.2s ease;
-    }
-
-    .status-msg.alert {
-      color: var(--blood);
-      text-shadow: 0 0 8px rgba(255, 31, 75, 0.55);
-    }
-
-    .glitch-trigger {
-      appearance: none;
-      background: transparent;
-      border: 1px solid rgba(255, 31, 75, 0.45);
-      color: #ff9cb0;
-      font-family: var(--sans);
-      font-size: 11.5px;
-      padding: 5px 10px;
-      cursor: pointer;
-      transition: background 0.2s ease, border-color 0.2s ease;
-    }
-
-    .glitch-trigger:hover,
-    .glitch-trigger:focus-visible {
-      outline: none;
-      border-color: var(--blood);
-      background: rgba(255, 31, 75, 0.16);
-    }
-
-    /* 모바일 소형 화면 최적화 */
-    @media (max-width: 390px) {
-      .profile-head {
-        gap: 12px;
-      }
-      .sigil-btn {
-        width: 54px;
-        height: 54px;
-      }
-      .contact-row {
-        flex-direction: column;
-      }
-      .copy-btn {
-        width: 100%;
-      }
-    }
-
-    /* 동작 최소화 환경 배려 */
-    @media (prefers-reduced-motion: reduce) {
-      .cyber-grid,
-      .stage::before,
-      .card,
-      .signal-dot,
-      .name-glitch::before,
-      .name-glitch::after,
-      .wave-path {
-        animation: none !important;
-      }
-      .card {
-        transition: none;
-      }
-    }
-  </style>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="조인재 명함 - AI를 활용해서 자택근무를 하는 삶을 꿈꿔요." />
+    <meta name="theme-color" content="#07010f" />
+    <title>디지털 명함 | 조인재</title>
+    <style>
+        :root {
+            --bg-void: #05010a;
+            --bg-deep: #120324;
+            --card-bg: rgba(14, 4, 27, 0.86);
+            --purple-neon: #b829ff;
+            --purple-soft: #d982ff;
+            --purple-dark: #4b088a;
+            --magenta: #ff2bd6;
+            --blood: #ff1f4b;
+            --cyan: #2cf6ff;
+            --text-main: #f3eaff;
+            --text-sub: #c6b2e3;
+            --text-dim: #8c73b0;
+            --border-glow: rgba(184, 41, 255, 0.55);
+            --sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+            --mono: ui-monospace, "Cascadia Mono", "D2Coding", "Malgun Gothic", monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            min-height: 100%;
+        }
+
+        body {
+            min-height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+            font-family: var(--sans);
+            color: var(--text-main);
+            background:
+                radial-gradient(circle at 18% 12%, rgba(184, 41, 255, 0.28), transparent 48%),
+                radial-gradient(circle at 82% 88%, rgba(255, 31, 75, 0.16), transparent 45%),
+                radial-gradient(circle at 50% 50%, rgba(75, 8, 138, 0.22), transparent 70%),
+                linear-gradient(170deg, var(--bg-void) 0%, var(--bg-deep) 100%);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            position: relative;
+        }
+
+        /* 배경 원근 사이버 그리드 */
+        .cyber-grid {
+            position: fixed;
+            left: -40%;
+            right: -40%;
+            bottom: -8%;
+            height: 52vh;
+            background-image:
+                linear-gradient(rgba(184, 41, 255, 0.28) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(184, 41, 255, 0.28) 1px, transparent 1px);
+            background-size: 44px 44px;
+            transform: perspective(380px) rotateX(64deg);
+            transform-origin: bottom center;
+            mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9) 5%, transparent 82%);
+            -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9) 5%, transparent 82%);
+            animation: gridScroll 5s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes gridScroll {
+            from {
+                background-position: 0 0;
+            }
+
+            to {
+                background-position: 0 44px;
+            }
+        }
+
+        /* 호러 CRT 노이즈 · 스캔라인 · 비네팅 */
+        #noiseCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.065;
+            pointer-events: none;
+            z-index: 40;
+            image-rendering: pixelated;
+        }
+
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(to bottom,
+                    transparent 0px,
+                    transparent 2px,
+                    rgba(0, 0, 0, 0.3) 3px);
+            pointer-events: none;
+            z-index: 39;
+        }
+
+        .vignette {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at center, transparent 42%, rgba(2, 0, 6, 0.88) 100%);
+            pointer-events: none;
+            z-index: 38;
+        }
+
+        /* 중앙 명함 래퍼 */
+        .stage {
+            position: relative;
+            z-index: 10;
+            width: min(100%, 420px);
+            perspective: 950px;
+        }
+
+        /* 바깥쪽 보라+핏빛 오라 */
+        .stage::before {
+            content: "";
+            position: absolute;
+            inset: -4px;
+            background: linear-gradient(135deg, var(--purple-neon), transparent 38%, transparent 62%, var(--blood));
+            filter: blur(22px);
+            opacity: 0.45;
+            z-index: -1;
+            animation: auraPulse 4s ease-in-out infinite;
+        }
+
+        @keyframes auraPulse {
+
+            0%,
+            100% {
+                opacity: 0.34;
+                transform: scale(0.99);
+            }
+
+            50% {
+                opacity: 0.65;
+                transform: scale(1.01);
+            }
+        }
+
+        /* 명함 본체 */
+        .card {
+            position: relative;
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--border-glow);
+            padding: clamp(22px, 5.5vw, 32px) clamp(18px, 5vw, 28px) 22px;
+            clip-path: polygon(0 18px,
+                    18px 0,
+                    100% 0,
+                    100% calc(100% - 18px),
+                    calc(100% - 18px) 100%,
+                    0 100%);
+            box-shadow:
+                inset 0 0 36px rgba(184, 41, 255, 0.22),
+                inset 0 0 1px rgba(255, 43, 214, 0.35),
+                0 24px 60px rgba(0, 0, 0, 0.78);
+            transform-style: preserve-3d;
+            transition: transform 0.18s ease-out, border-color 0.25s ease;
+            animation: powerFlicker 8s infinite;
+        }
+
+        .card.is-glitching {
+            animation: shockGlitch 0.36s steps(2, end);
+            border-color: var(--blood);
+        }
+
+        @keyframes powerFlicker {
+
+            0%,
+            91%,
+            100% {
+                opacity: 1;
+            }
+
+            92% {
+                opacity: 0.68;
+            }
+
+            92.6% {
+                opacity: 1;
+            }
+
+            93.4% {
+                opacity: 0.42;
+            }
+
+            94.2% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes shockGlitch {
+            0% {
+                transform: translate(0, 0) skewX(0deg);
+                filter: hue-rotate(0deg);
+            }
+
+            25% {
+                transform: translate(-3px, 1px) skewX(-2deg);
+                filter: hue-rotate(25deg) contrast(1.25);
+            }
+
+            50% {
+                transform: translate(3px, -1px) skewX(2deg);
+                filter: hue-rotate(-20deg);
+            }
+
+            75% {
+                transform: translate(-2px, 0) skewX(-1deg);
+            }
+
+            100% {
+                transform: translate(0, 0) skewX(0deg);
+                filter: none;
+            }
+        }
+
+        /* 모서리 장식 브래킷 */
+        .corner {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            border-color: var(--cyan);
+            border-style: solid;
+            opacity: 0.85;
+            pointer-events: none;
+        }
+
+        .corner-tr {
+            top: 9px;
+            right: 9px;
+            border-width: 2px 2px 0 0;
+        }
+
+        .corner-bl {
+            bottom: 9px;
+            left: 9px;
+            border-width: 0 0 2px 2px;
+        }
+
+        /* 상단 상태바 */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 14px;
+            margin-bottom: 20px;
+            border-bottom: 1px dashed rgba(184, 41, 255, 0.38);
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+
+        .signal-live {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: var(--purple-soft);
+            font-weight: 600;
+        }
+
+        .signal-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--blood);
+            box-shadow: 0 0 10px var(--blood), 0 0 18px rgba(255, 31, 75, 0.7);
+            animation: blinkDot 1.3s ease-in-out infinite;
+        }
+
+        @keyframes blinkDot {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.3;
+                transform: scale(0.8);
+            }
+        }
+
+        .node-code {
+            color: var(--text-dim);
+            font-size: 11.5px;
+        }
+
+        /* 프로필 헤더: 심연의 눈 심볼 + 이름 */
+        .profile-head {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .sigil-btn {
+            flex-shrink: 0;
+            width: 64px;
+            height: 64px;
+            border-radius: 14px;
+            border: 1px solid rgba(184, 41, 255, 0.55);
+            background:
+                radial-gradient(circle at center, rgba(184, 41, 255, 0.32), rgba(11, 2, 22, 0.95));
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(184, 41, 255, 0.25);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .sigil-btn:hover,
+        .sigil-btn:focus-visible {
+            outline: none;
+            transform: scale(1.04);
+            border-color: var(--cyan);
+        }
+
+        .sigil-btn svg {
+            width: 40px;
+            height: 40px;
+            filter: drop-shadow(0 0 8px rgba(184, 41, 255, 0.75));
+        }
+
+        .eye-pupil {
+            transform-origin: center;
+            transition: transform 0.15s ease-out;
+        }
+
+        .identity {
+            min-width: 0;
+        }
+
+        .role-tag {
+            display: inline-block;
+            font-size: 11.5px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            color: var(--cyan);
+            background: rgba(44, 246, 255, 0.08);
+            border: 1px solid rgba(44, 246, 255, 0.28);
+            padding: 3px 9px;
+            margin-bottom: 7px;
+        }
+
+        .name-glitch {
+            position: relative;
+            display: inline-block;
+            font-size: clamp(1.9rem, 7.2vw, 2.45rem);
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            line-height: 1.1;
+            color: var(--text-main);
+            text-shadow:
+                0 0 16px rgba(184, 41, 255, 0.65),
+                -2px 0 rgba(44, 246, 255, 0.45),
+                2px 0 rgba(255, 31, 75, 0.45);
+        }
+
+        .name-glitch::before,
+        .name-glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.75;
+        }
+
+        .name-glitch::before {
+            color: var(--cyan);
+            z-index: -1;
+            animation: glitchTop 4.8s infinite;
+        }
+
+        .name-glitch::after {
+            color: var(--blood);
+            z-index: -1;
+            animation: glitchBottom 4.8s infinite;
+        }
+
+        @keyframes glitchTop {
+
+            0%,
+            88%,
+            100% {
+                transform: translate(0);
+                clip-path: inset(0 0 100% 0);
+            }
+
+            89% {
+                transform: translate(-3px, -1px);
+                clip-path: inset(10% 0 55% 0);
+            }
+
+            90% {
+                transform: translate(2px, 1px);
+                clip-path: inset(40% 0 30% 0);
+            }
+
+            91% {
+                transform: translate(0);
+                clip-path: inset(0 0 100% 0);
+            }
+        }
+
+        @keyframes glitchBottom {
+
+            0%,
+            88%,
+            100% {
+                transform: translate(0);
+                clip-path: inset(100% 0 0 0);
+            }
+
+            89.5% {
+                transform: translate(3px, 1px);
+                clip-path: inset(58% 0 10% 0);
+            }
+
+            90.5% {
+                transform: translate(-2px, 0);
+                clip-path: inset(25% 0 50% 0);
+            }
+
+            91.5% {
+                transform: translate(0);
+                clip-path: inset(100% 0 0 0);
+            }
+        }
+
+        /* 한 줄 소개 */
+        .intro-box {
+            position: relative;
+            padding: 14px 15px;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, rgba(184, 41, 255, 0.14), rgba(18, 3, 36, 0.55));
+            border-left: 3px solid var(--purple-neon);
+            border-top: 1px solid rgba(184, 41, 255, 0.22);
+            border-right: 1px solid rgba(184, 41, 255, 0.14);
+            border-bottom: 1px solid rgba(184, 41, 255, 0.14);
+        }
+
+        .intro-text {
+            font-size: 15.5px;
+            line-height: 1.62;
+            color: var(--text-main);
+            word-break: keep-all;
+        }
+
+        /* 심박/신경 파형 바 */
+        .wave-strip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            font-size: 11.5px;
+            color: var(--text-dim);
+        }
+
+        .wave-strip svg {
+            flex: 1;
+            height: 22px;
+            overflow: visible;
+        }
+
+        .wave-path {
+            fill: none;
+            stroke: var(--purple-neon);
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 260;
+            stroke-dashoffset: 260;
+            animation: drawWave 3.2s linear infinite;
+            filter: drop-shadow(0 0 6px rgba(184, 41, 255, 0.85));
+        }
+
+        @keyframes drawWave {
+            0% {
+                stroke-dashoffset: 260;
+                opacity: 0.4;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                stroke-dashoffset: 0;
+                opacity: 0.5;
+            }
+        }
+
+        /* 섹션 공통 */
+        .section {
+            margin-bottom: 20px;
+        }
+
+        .section-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: var(--text-sub);
+            margin-bottom: 10px;
+        }
+
+        .section-label::before {
+            content: "▸";
+            color: var(--magenta);
+        }
+
+        /* 관심 분야 3개 */
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+        }
+
+        .tag-chip {
+            appearance: none;
+            border: 1px solid rgba(184, 41, 255, 0.45);
+            background: rgba(184, 41, 255, 0.11);
+            color: var(--text-main);
+            font-family: var(--sans);
+            font-size: 14px;
+            font-weight: 600;
+            padding: 9px 14px;
+            min-height: 40px;
+            cursor: pointer;
+            clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+            transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .tag-chip:hover,
+        .tag-chip:focus-visible {
+            outline: none;
+            transform: translateY(-2px);
+            border-color: var(--cyan);
+            background: rgba(184, 41, 255, 0.24);
+            box-shadow: 0 0 16px rgba(184, 41, 255, 0.35);
+        }
+
+        .tag-chip.is-active {
+            border-color: var(--magenta);
+            background: linear-gradient(135deg, rgba(184, 41, 255, 0.34), rgba(255, 31, 75, 0.22));
+            box-shadow: 0 0 18px rgba(255, 43, 214, 0.32);
+        }
+
+        .tag-note {
+            margin-top: 9px;
+            min-height: 18px;
+            font-size: 12.5px;
+            color: var(--purple-soft);
+            line-height: 1.45;
+        }
+
+        /* 연락 방법 */
+        .contact-row {
+            display: flex;
+            align-items: stretch;
+            gap: 8px;
+        }
+
+        .mail-link {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-height: 46px;
+            padding: 10px 13px;
+            text-decoration: none;
+            color: var(--text-main);
+            background: rgba(9, 2, 18, 0.9);
+            border: 1px solid rgba(184, 41, 255, 0.48);
+            font-size: 14px;
+            font-weight: 500;
+            overflow: hidden;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        .mail-link span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .mail-link:hover,
+        .mail-link:focus-visible {
+            outline: none;
+            border-color: var(--cyan);
+            background: rgba(24, 6, 46, 0.95);
+            box-shadow: 0 0 16px rgba(44, 246, 255, 0.2);
+        }
+
+        .copy-btn {
+            flex-shrink: 0;
+            min-height: 46px;
+            padding: 0 14px;
+            border: 1px solid var(--purple-neon);
+            background: linear-gradient(135deg, rgba(184, 41, 255, 0.3), rgba(106, 0, 217, 0.45));
+            color: var(--text-main);
+            font-family: var(--sans);
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease, transform 0.14s ease;
+        }
+
+        .copy-btn:hover,
+        .copy-btn:focus-visible {
+            outline: none;
+            border-color: var(--cyan);
+            background: linear-gradient(135deg, rgba(184, 41, 255, 0.48), rgba(255, 43, 214, 0.35));
+        }
+
+        .copy-btn:active {
+            transform: scale(0.97);
+        }
+
+        .copy-btn.copied {
+            border-color: var(--cyan);
+            color: var(--cyan);
+            background: rgba(44, 246, 255, 0.12);
+        }
+
+        /* 하단 터미널 푸터 */
+        .card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-top: 14px;
+            border-top: 1px dashed rgba(184, 41, 255, 0.35);
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+
+        .status-msg {
+            color: var(--text-dim);
+            transition: color 0.2s ease;
+        }
+
+        .status-msg.alert {
+            color: var(--blood);
+            text-shadow: 0 0 8px rgba(255, 31, 75, 0.55);
+        }
+
+        .glitch-trigger {
+            appearance: none;
+            background: transparent;
+            border: 1px solid rgba(255, 31, 75, 0.45);
+            color: #ff9cb0;
+            font-family: var(--sans);
+            font-size: 11.5px;
+            padding: 5px 10px;
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease;
+        }
+
+        .glitch-trigger:hover,
+        .glitch-trigger:focus-visible {
+            outline: none;
+            border-color: var(--blood);
+            background: rgba(255, 31, 75, 0.16);
+        }
+
+        /* 모바일 소형 화면 최적화 */
+        @media (max-width: 390px) {
+            .profile-head {
+                gap: 12px;
+            }
+
+            .sigil-btn {
+                width: 54px;
+                height: 54px;
+            }
+
+            .contact-row {
+                flex-direction: column;
+            }
+
+            .copy-btn {
+                width: 100%;
+            }
+        }
+
+        /* 동작 최소화 환경 배려 */
+        @media (prefers-reduced-motion: reduce) {
+
+            .cyber-grid,
+            .stage::before,
+            .card,
+            .signal-dot,
+            .name-glitch::before,
+            .name-glitch::after,
+            .wave-path {
+                animation: none !important;
+            }
+
+            .card {
+                transition: none;
+            }
+        }
+    </style>
 </head>
 
 <body>
-  <div class="cyber-grid" aria-hidden="true"></div>
-  <div class="vignette" aria-hidden="true"></div>
-  <div class="scanlines" aria-hidden="true"></div>
-  <canvas id="noiseCanvas" aria-hidden="true"></canvas>
+    <div class="cyber-grid" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="scanlines" aria-hidden="true"></div>
+    <canvas id="noiseCanvas" aria-hidden="true"></canvas>
 
-  <main class="stage">
-    <section class="card" id="businessCard" aria-label="조인재 명함">
-      <span class="corner corner-tr" aria-hidden="true"></span>
-      <span class="corner corner-bl" aria-hidden="true"></span>
+    <main class="stage">
+        <section class="card" id="businessCard" aria-label="조인재 명함">
+            <span class="corner corner-tr" aria-hidden="true"></span>
+            <span class="corner corner-bl" aria-hidden="true"></span>
 
-      <header class="topbar">
-        <div class="signal-live">
-          <span class="signal-dot" aria-hidden="true"></span>
-          <span>심야 회선 접속 중</span>
-        </div>
-        <span class="node-code" id="clockText">동기화 대기</span>
-      </header>
+            <header class="topbar">
+                <div class="signal-live">
+                    <span class="signal-dot" aria-hidden="true"></span>
+                    <span>심야 회선 접속 중</span>
+                </div>
+                <span class="node-code" id="clockText">동기화 대기</span>
+            </header>
 
-      <div class="profile-head">
-        <button type="button" class="sigil-btn" id="eyeButton" aria-label="신호 간섭 일으키기" title="눌러서 신호 간섭 확인">
-          <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <path d="M6 32C13 18 22 13 32 13C42 13 51 18 58 32C51 46 42 51 32 51C22 51 13 46 6 32Z"
-              stroke="#d982ff" stroke-width="2.4" fill="rgba(184, 41, 255, 0.14)" />
-            <circle cx="32" cy="32" r="10.5" stroke="#2cf6ff" stroke-width="1.8" fill="#120324" />
-            <g class="eye-pupil" id="eyePupil">
-              <circle cx="32" cy="32" r="4.5" fill="#ff1f4b" />
-              <circle cx="33.5" cy="30.5" r="1.4" fill="#ffffff" />
-            </g>
-          </svg>
-        </button>
+            <div class="profile-head">
+                <button type="button" class="sigil-btn" id="eyeButton" aria-label="신호 간섭 일으키기" title="눌러서 신호 간섭 확인">
+                    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                        <path d="M6 32C13 18 22 13 32 13C42 13 51 18 58 32C51 46 42 51 32 51C22 51 13 46 6 32Z"
+                            stroke="#d982ff" stroke-width="2.4" fill="rgba(184, 41, 255, 0.14)" />
+                        <circle cx="32" cy="32" r="10.5" stroke="#2cf6ff" stroke-width="1.8" fill="#120324" />
+                        <g class="eye-pupil" id="eyePupil">
+                            <circle cx="32" cy="32" r="4.5" fill="#ff1f4b" />
+                            <circle cx="33.5" cy="30.5" r="1.4" fill="#ffffff" />
+                        </g>
+                    </svg>
+                </button>
 
-        <div class="identity">
-          <span class="role-tag">디지털 명함 · 심연-04</span>
-          <h1 class="name-glitch" data-text="조인재">조인재</h1>
-        </div>
-      </div>
+                <div class="identity">
+                    <span class="role-tag">디지털 명함 · 심연-04</span>
+                    <h1 class="name-glitch" data-text="조인재">조인재</h1>
+                </div>
+            </div>
 
-      <div class="intro-box">
-        <p class="intro-text">AI를 활용해서 자택근무를 하는 삶을 꿈꿔요.</p>
-      </div>
+            <div class="intro-box">
+                <p class="intro-text">AI를 활용해서 자택근무를 하는 삶을 꿈꿔요.</p>
+            </div>
 
-      <div class="wave-strip" aria-hidden="true">
-        <span>생체 파형</span>
-        <svg viewBox="0 0 240 24" preserveAspectRatio="none">
-          <polyline class="wave-path"
-            points="0,12 36,12 46,12 52,4 58,20 65,9 72,15 78,12 132,12 140,12 146,3 152,21 159,10 166,12 240,12" />
-        </svg>
-        <span>안정</span>
-      </div>
+            <div class="wave-strip" aria-hidden="true">
+                <span>생체 파형</span>
+                <svg viewBox="0 0 240 24" preserveAspectRatio="none">
+                    <polyline class="wave-path"
+                        points="0,12 36,12 46,12 52,4 58,20 65,9 72,15 78,12 132,12 140,12 146,3 152,21 159,10 166,12 240,12" />
+                </svg>
+                <span>안정</span>
+            </div>
 
-      <section class="section" aria-labelledby="interestHeading">
-        <h2 class="section-label" id="interestHeading">관심 분야</h2>
-        <div class="tags" role="group" aria-label="관심 분야 선택">
-          <button type="button" class="tag-chip is-active" data-note="AI와 함께 일하며 나만의 작업 속도를 만드는 데 관심이 있어요.">AI</button>
-          <button type="button" class="tag-chip" data-note="공간에 묶이지 않고 집에서 깊이 몰입해 일하는 삶을 지향해요.">자택근무</button>
-          <button type="button" class="tag-chip" data-note="개성 있고 몰입감 있는 캐릭터 AI 경험과 상호작용을 탐구해요.">캐릭터 AI</button>
-        </div>
-        <p class="tag-note" id="tagNote">AI와 함께 일하며 나만의 작업 속도를 만드는 데 관심이 있어요.</p>
-      </section>
+            <section class="section" aria-labelledby="interestHeading">
+                <h2 class="section-label" id="interestHeading">관심 분야</h2>
+                <div class="tags" role="group" aria-label="관심 분야 선택">
+                    <button type="button" class="tag-chip is-active"
+                        data-note="AI와 함께 일하며 나만의 작업 속도를 만드는 데 관심이 있어요.">AI</button>
+                    <button type="button" class="tag-chip" data-note="공간에 묶이지 않고 집에서 깊이 몰입해 일하는 삶을 지향해요.">자택근무</button>
+                    <button type="button" class="tag-chip" data-note="개성 있고 몰입감 있는 캐릭터 AI 경험과 상호작용을 탐구해요.">캐릭터
+                        AI</button>
+                </div>
+                <p class="tag-note" id="tagNote">AI와 함께 일하며 나만의 작업 속도를 만드는 데 관심이 있어요.</p>
+            </section>
 
-      <section class="section" aria-labelledby="contactHeading">
-        <h2 class="section-label" id="contactHeading">연락 방법</h2>
-        <div class="contact-row">
-          <a class="mail-link" href="mailto:nyasomali@gmail.com" aria-label="이메일 보내기: nyasomali@gmail.com">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#d982ff" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="2" y="4" width="20" height="16" rx="2" />
-              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-            </svg>
-            <span>nyasomali@gmail.com</span>
-          </a>
-          <button type="button" class="copy-btn" id="copyBtn">주소 복사</button>
-        </div>
-      </section>
+            <section class="section" aria-labelledby="contactHeading">
+                <h2 class="section-label" id="contactHeading">연락 방법</h2>
+                <div class="contact-row">
+                    <a class="mail-link" href="mailto:nyasomali@gmail.com" aria-label="이메일 보내기: nyasomali@gmail.com">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#d982ff" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="2" y="4" width="20" height="16" rx="2" />
+                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                        </svg>
+                        <span>nyasomali@gmail.com</span>
+                    </a>
+                    <button type="button" class="copy-btn" id="copyBtn">주소 복사</button>
+                </div>
+            </section>
 
-      <footer class="card-footer">
-        <span class="status-msg" id="footerStatus">메시지 수신 대기 중</span>
-        <button type="button" class="glitch-trigger" id="glitchBtn">신호 간섭</button>
-      </footer>
-    </section>
-  </main>
+            <footer class="card-footer">
+                <span class="status-msg" id="footerStatus">메시지 수신 대기 중</span>
+                <button type="button" class="glitch-trigger" id="glitchBtn">신호 간섭</button>
+            </footer>
+        </section>
+    </main>
 
-  <script>
-    (() => {
-      const card = document.getElementById("businessCard");
-      const copyBtn = document.getElementById("copyBtn");
-      const footerStatus = document.getElementById("footerStatus");
-      const clockText = document.getElementById("clockText");
-      const eyePupil = document.getElementById("eyePupil");
-      const eyeButton = document.getElementById("eyeButton");
-      const glitchBtn = document.getElementById("glitchBtn");
-      const tagButtons = document.querySelectorAll(".tag-chip");
-      const tagNote = document.getElementById("tagNote");
-      const noiseCanvas = document.getElementById("noiseCanvas");
-      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const email = "nyasomali@gmail.com";
+    <script>
+        (() => {
+            const card = document.getElementById("businessCard");
+            const copyBtn = document.getElementById("copyBtn");
+            const footerStatus = document.getElementById("footerStatus");
+            const clockText = document.getElementById("clockText");
+            const eyePupil = document.getElementById("eyePupil");
+            const eyeButton = document.getElementById("eyeButton");
+            const glitchBtn = document.getElementById("glitchBtn");
+            const tagButtons = document.querySelectorAll(".tag-chip");
+            const tagNote = document.getElementById("tagNote");
+            const noiseCanvas = document.getElementById("noiseCanvas");
+            const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            const email = "nyasomali@gmail.com";
 
-      // 1. 한국어 실시간 시각 표시
-      function updateClock() {
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2, "0");
-        const mm = String(now.getMinutes()).padStart(2, "0");
-        const ss = String(now.getSeconds()).padStart(2, "0");
-        clockText.textContent = `시각 ${hh}:${mm}:${ss}`;
-      }
-      updateClock();
-      setInterval(updateClock, 1000);
+            // 1. 한국어 실시간 시각 표시
+            function updateClock() {
+                const now = new Date();
+                const hh = String(now.getHours()).padStart(2, "0");
+                const mm = String(now.getMinutes()).padStart(2, "0");
+                const ss = String(now.getSeconds()).padStart(2, "0");
+                clockText.textContent = `시각 ${hh}:${mm}:${ss}`;
+            }
+            updateClock();
+            setInterval(updateClock, 1000);
 
-      // 2. 관심 분야 칩 클릭 시 설명 전환
-      tagButtons.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          tagButtons.forEach((item) => item.classList.remove("is-active"));
-          btn.classList.add("is-active");
-          tagNote.textContent = btn.dataset.note || "";
-        });
-      });
+            // 2. 관심 분야 칩 클릭 시 설명 전환
+            tagButtons.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    tagButtons.forEach((item) => item.classList.remove("is-active"));
+                    btn.classList.add("is-active");
+                    tagNote.textContent = btn.dataset.note || "";
+                });
+            });
 
-      // 3. 이메일 주소 복사 (클립보드 미지원 환경 대체 포함)
-      let copyTimer = null;
-      copyBtn.addEventListener("click", async () => {
-        let copied = false;
-        if (navigator.clipboard && window.isSecureContext) {
-          try {
-            await navigator.clipboard.writeText(email);
-            copied = true;
-          } catch (_) {
-            copied = false;
-          }
-        }
-        if (!copied) {
-          const temp = document.createElement("textarea");
-          temp.value = email;
-          temp.setAttribute("readonly", "");
-          temp.style.position = "fixed";
-          temp.style.opacity = "0";
-          document.body.appendChild(temp);
-          temp.select();
-          try {
-            copied = document.execCommand("copy");
-          } catch (_) {
-            copied = false;
-          }
-          document.body.removeChild(temp);
-        }
+            // 3. 이메일 주소 복사 (클립보드 미지원 환경 대체 포함)
+            let copyTimer = null;
+            copyBtn.addEventListener("click", async () => {
+                let copied = false;
+                if (navigator.clipboard && window.isSecureContext) {
+                    try {
+                        await navigator.clipboard.writeText(email);
+                        copied = true;
+                    } catch (_) {
+                        copied = false;
+                    }
+                }
+                if (!copied) {
+                    const temp = document.createElement("textarea");
+                    temp.value = email;
+                    temp.setAttribute("readonly", "");
+                    temp.style.position = "fixed";
+                    temp.style.opacity = "0";
+                    document.body.appendChild(temp);
+                    temp.select();
+                    try {
+                        copied = document.execCommand("copy");
+                    } catch (_) {
+                        copied = false;
+                    }
+                    document.body.removeChild(temp);
+                }
 
-        clearTimeout(copyTimer);
-        if (copied) {
-          copyBtn.textContent = "복사 완료";
-          copyBtn.classList.add("copied");
-          footerStatus.textContent = "이메일 주소가 클립보드에 저장되었습니다.";
-          footerStatus.classList.remove("alert");
-        } else {
-          footerStatus.textContent = "자동 복사 실패 · 주소를 직접 선택해 주세요.";
-          footerStatus.classList.add("alert");
-        }
+                clearTimeout(copyTimer);
+                if (copied) {
+                    copyBtn.textContent = "복사 완료";
+                    copyBtn.classList.add("copied");
+                    footerStatus.textContent = "이메일 주소가 클립보드에 저장되었습니다.";
+                    footerStatus.classList.remove("alert");
+                } else {
+                    footerStatus.textContent = "자동 복사 실패 · 주소를 직접 선택해 주세요.";
+                    footerStatus.classList.add("alert");
+                }
 
-        copyTimer = setTimeout(() => {
-          copyBtn.textContent = "주소 복사";
-          copyBtn.classList.remove("copied");
-          footerStatus.textContent = "메시지 수신 대기 중";
-          footerStatus.classList.remove("alert");
-        }, 2200);
-      });
+                copyTimer = setTimeout(() => {
+                    copyBtn.textContent = "주소 복사";
+                    copyBtn.classList.remove("copied");
+                    footerStatus.textContent = "메시지 수신 대기 중";
+                    footerStatus.classList.remove("alert");
+                }, 2200);
+            });
 
-      // 4. 호러 글리치 신호 간섭 효과
-      const eerieLogs = [
-        "경고: 알 수 없는 시선이 감지되었습니다.",
-        "신호 재동기화 완료 · 회선 이상 없음",
-        "심야 주파수 잠깐 흔들림 — 복구됨"
-      ];
-      let glitchIndex = 0;
-      let glitchTimer = null;
+            // 4. 호러 글리치 신호 간섭 효과
+            const eerieLogs = [
+                "경고: 알 수 없는 시선이 감지되었습니다.",
+                "신호 재동기화 완료 · 회선 이상 없음",
+                "심야 주파수 잠깐 흔들림 — 복구됨"
+            ];
+            let glitchIndex = 0;
+            let glitchTimer = null;
 
-      function triggerGlitch() {
-        card.classList.remove("is-glitching");
-        void card.offsetWidth;
-        card.classList.add("is-glitching");
+            function triggerGlitch() {
+                card.classList.remove("is-glitching");
+                void card.offsetWidth;
+                card.classList.add("is-glitching");
 
-        footerStatus.textContent = eerieLogs[glitchIndex % eerieLogs.length];
-        footerStatus.classList.add("alert");
-        glitchIndex += 1;
+                footerStatus.textContent = eerieLogs[glitchIndex % eerieLogs.length];
+                footerStatus.classList.add("alert");
+                glitchIndex += 1;
 
-        clearTimeout(glitchTimer);
-        glitchTimer = setTimeout(() => {
-          card.classList.remove("is-glitching");
-          footerStatus.textContent = "메시지 수신 대기 중";
-          footerStatus.classList.remove("alert");
-        }, 1800);
-      }
+                clearTimeout(glitchTimer);
+                glitchTimer = setTimeout(() => {
+                    card.classList.remove("is-glitching");
+                    footerStatus.textContent = "메시지 수신 대기 중";
+                    footerStatus.classList.remove("alert");
+                }, 1800);
+            }
 
-      eyeButton.addEventListener("click", triggerGlitch);
-      glitchBtn.addEventListener("click", triggerGlitch);
+            eyeButton.addEventListener("click", triggerGlitch);
+            glitchBtn.addEventListener("click", triggerGlitch);
 
-      // 5. 데스크톱 포인터 추적 (눈동자 + 미세 카드 기울기)
-      if (!reduceMotion && window.matchMedia("(pointer: fine)").matches) {
-        window.addEventListener("pointermove", (e) => {
-          const rect = card.getBoundingClientRect();
-          const cx = rect.left + rect.width / 2;
-          const cy = rect.top + rect.height / 2;
-          const dx = (e.clientX - cx) / (window.innerWidth / 2);
-          const dy = (e.clientY - cy) / (window.innerHeight / 2);
+            // 5. 데스크톱 포인터 추적 (눈동자 + 미세 카드 기울기)
+            if (!reduceMotion && window.matchMedia("(pointer: fine)").matches) {
+                window.addEventListener("pointermove", (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const cx = rect.left + rect.width / 2;
+                    const cy = rect.top + rect.height / 2;
+                    const dx = (e.clientX - cx) / (window.innerWidth / 2);
+                    const dy = (e.clientY - cy) / (window.innerHeight / 2);
 
-          const clampedX = Math.max(-1, Math.min(1, dx));
-          const clampedY = Math.max(-1, Math.min(1, dy));
+                    const clampedX = Math.max(-1, Math.min(1, dx));
+                    const clampedY = Math.max(-1, Math.min(1, dy));
 
-          card.style.transform = `rotateY(${clampedX * 4}deg) rotateX(${-clampedY * 4}deg)`;
-          eyePupil.style.transform = `translate(${clampedX * 3.2}px, ${clampedY * 3.2}px)`;
-        });
+                    card.style.transform = `rotateY(${clampedX * 4}deg) rotateX(${-clampedY * 4}deg)`;
+                    eyePupil.style.transform = `translate(${clampedX * 3.2}px, ${clampedY * 3.2}px)`;
+                });
 
-        window.addEventListener("pointerleave", () => {
-          card.style.transform = "rotateY(0deg) rotateX(0deg)";
-          eyePupil.style.transform = "translate(0px, 0px)";
-        });
-      }
+                window.addEventListener("pointerleave", () => {
+                    card.style.transform = "rotateY(0deg) rotateX(0deg)";
+                    eyePupil.style.transform = "translate(0px, 0px)";
+                });
+            }
 
-      // 6. 가벼운 CRT 노이즈 캔버스
-      const ctx = noiseCanvas.getContext("2d");
-      if (ctx) {
-        const w = 128;
-        const h = 128;
-        noiseCanvas.width = w;
-        noiseCanvas.height = h;
-        const imgData = ctx.createImageData(w, h);
+            // 6. 가벼운 CRT 노이즈 캔버스
+            const ctx = noiseCanvas.getContext("2d");
+            if (ctx) {
+                const w = 128;
+                const h = 128;
+                noiseCanvas.width = w;
+                noiseCanvas.height = h;
+                const imgData = ctx.createImageData(w, h);
 
-        function drawNoise() {
-          const buf = imgData.data;
-          for (let i = 0; i < buf.length; i += 4) {
-            const v = Math.random() * 255;
-            buf[i] = v;
-            buf[i + 1] = v * 0.72;
-            buf[i + 2] = 255;
-            buf[i + 3] = 255;
-          }
-          ctx.putImageData(imgData, 0, 0);
-        }
+                function drawNoise() {
+                    const buf = imgData.data;
+                    for (let i = 0; i < buf.length; i += 4) {
+                        const v = Math.random() * 255;
+                        buf[i] = v;
+                        buf[i + 1] = v * 0.72;
+                        buf[i + 2] = 255;
+                        buf[i + 3] = 255;
+                    }
+                    ctx.putImageData(imgData, 0, 0);
+                }
 
-        drawNoise();
-        if (!reduceMotion) {
-          setInterval(drawNoise, 110);
-        }
-      }
-    })();
-  </script>
+                drawNoise();
+                if (!reduceMotion) {
+                    setInterval(drawNoise, 110);
+                }
+            }
+        })();
+    </script>
 </body>
 
 </html>
